@@ -10,6 +10,11 @@ from pydantic import BaseModel, Field, field_validator
 from search import build_index
 from answer import answer_question
 
+from pathlib import Path
+from fastapi.responses import FileResponse
+
+
+
 state = {}
 
 @asynccontextmanager
@@ -53,6 +58,10 @@ def ask(body: AskRequest):
             status_code=500,
             content={"error": "internal failure while generating the answer"},
         )
+
+@app.get("/")
+def home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))

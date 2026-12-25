@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy Q&A Assistant</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:16px;background:#f6f5f2;color:#222}
+h1{font-size:20px}
+#log{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.msg{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #ddd}
+.user{background:#e8f0fe;align-self:flex-end;max-width:85%}
+.refused{border-color:#e0a030;background:#fff8e6}
+.cite{font-size:13px;color:#555;margin-top:8px;padding-left:10px;border-left:3px solid #bbb}
+.cite b{color:#222}
+form{display:flex;gap:8px}
+input{flex:1;padding:12px;border:1px solid #bbb;border-radius:10px;font-size:16px}
+button{padding:12px 18px;border:0;border-radius:10px;background:#d9531e;color:#fff;font-size:16px;cursor:pointer}
+button:disabled{opacity:.5}
+</style></head><body>
+<h1>Company Policy Q&A Assistant</h1>
+<div id="log"></div>
+<form id="f"><input id="q" maxlength="1000" placeholder="Ask a policy question..." required>
+<button id="b">Ask</button></form>
+<script>
+const log=document.getElementById("log"),f=document.getElementById("f"),q=document.getElementById("q"),b=document.getElementById("b");
+function add(cls,text){const d=document.createElement("div");d.className="msg "+cls;d.textContent=text;log.appendChild(d);return d}
+f.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const text=q.value.trim(); if(!text) return;
+  add("user",text); q.value=""; b.disabled=true;
+  const wait=add("","Thinking...");
+  try{
+    const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:text})});
+    const d=await r.json();
+    if(!r.ok){wait.textContent="Error: "+(d.error||r.status);return}
+    wait.textContent=d.answer;
+    if(!d.answered) wait.classList.add("refused");
+    for(const c of d.citations){
+      const x=document.createElement("div");x.className="cite";
+      const t=document.createElement("b");t.textContent=c.doc_id+" · section "+c.section;
+      x.appendChild(t);x.appendChild(document.createElement("br"));
+      x.appendChild(document.createTextNode("\u201C"+c.quote+"\u201D"));
+      wait.appendChild(x);
+    }
+  }catch(err){wait.textContent="Could not reach the service."}
+  finally{b.disabled=false;q.focus()}
+});
+</script></body></html>
