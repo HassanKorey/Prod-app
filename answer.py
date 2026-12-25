@@ -16,6 +16,10 @@ Rules:
 - Every fact in your answer must be supported by a citation.
 - Each citation quote must be copied EXACTLY, word for word, from the excerpt it came from.
 - Cite every document you use.
+- Answer only what was asked, in one to three sentences. Do not add unrelated rules.
+- If the question gives specific figures or a situation, apply the rule to those figures and state the conclusion plainly, including any calculation (for example, a 10 percent fee on NGN 20,000 is NGN 2,000).
+- Never write doc_id, section numbers or square-bracket tags inside the answer text. Citations are returned separately.
+- Cite only the passages your answer actually relies on.
 - In each citation, "section" must be the section NUMBER only, such as "3" (never the heading name), and "doc_id" must be copied exactly from the excerpt header.
 Return JSON only:
 {{"answered": true|false, "answer": "...", "citations": [{{"doc_id": "...", "section": "...", "quote": "..."}}]}}
@@ -45,6 +49,9 @@ def generate(prompt):
                 print(f"{model} attempt {attempt + 1} failed: {e}")
                 time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"Model provider unavailable: {last_error}")
+
+def clean(text):
+    return re.sub(r"\s*\[[^\]]*(?:doc_id|section)[^\]]*\]", "", text).strip()
 
 def answer_question(question, index):
     hits = search(question, index, k=TOP_K)
@@ -83,7 +90,7 @@ def answer_question(question, index):
         return {"question": question, **REFUSAL}
 
     return {"question": question, "answered": True,
-            "answer": data["answer"], "citations": good}
+            "answer": clean(data["answer"]), "citations": good}
 
 if __name__ == "__main__":
     index = build_index()

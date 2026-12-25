@@ -1,4 +1,4 @@
 .env
 venv
 embeddings_cache.json
-.txt
+output.txt
